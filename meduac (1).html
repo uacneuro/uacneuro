@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedUAC — Investigación Médica · Universidad Andina del Cusco</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --verde: #1B5E3B; --verde-claro: #2E8B57; --verde-hover: #145230;
+  --dorado: #C8973A; --dorado-claro: #E8B86D;
+  --crema: #F8F5EE; --crema-oscuro: #EDE8DC;
+  --texto: #1A1A1A; --texto-suave: #4A4A4A; --texto-muy-suave: #7A7A7A;
+  --blanco: #FFFFFF; --borde: rgba(0,0,0,0.1);
+  --sombra: 0 4px 24px rgba(0,0,0,0.08); --sombra-hover: 0 8px 40px rgba(0,0,0,0.14);
+  --rojo: #C0392B; --amarillo: #E67E22; --azul: #2980B9;
+}
+body { font-family: 'DM Sans', sans-serif; background: var(--crema); color: var(--texto); line-height: 1.7; font-size: 16px; }
+
+/* ===== NAV ===== */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(27,94,59,0.97); backdrop-filter: blur(10px);
+  padding: 0 5%; display: flex; align-items: center; justify-content: space-between;
+  height: 68px; border-bottom: 1px solid rgba(200,151,58,0.3);
+}
+.nav-logo { display: flex; align-items: center; gap: 12px; text-decoration: none; cursor: pointer; }
+.nav-logo-icon { width: 40px; height: 40px; background: var(--dorado); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+.nav-logo-text strong { display: block; font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 700; color: var(--blanco); }
+.nav-logo-text span { display: block; font-size: 10px; opacity: 0.7; letter-spacing: 1px; text-transform: uppercase; color: var(--blanco); }
+.nav-links { display: flex; align-items: center; gap: 4px; }
+.nav-links a { color: rgba(255,255,255,0.85); text-decoration: none; font-size: 14px; padding: 8px 16px; border-radius: 6px; transition: all 0.2s; cursor: pointer; }
+.nav-links a:hover { background: rgba(255,255,255,0.1); color: var(--blanco); }
+.nav-cta { background: var(--dorado) !important; color: var(--verde) !important; font-weight: 500 !important; padding: 8px 20px !important; border-radius: 6px; }
+.nav-cta:hover { background: var(--dorado-claro) !important; }
+/* Estado autenticado en nav */
+.nav-auth { display: flex; align-items: center; gap: 10px; }
+.nav-user-name { color: var(--dorado-claro); font-size: 13px; max-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btn-nav-small { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: var(--blanco); padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+.btn-nav-small:hover { background: rgba(255,255,255,0.2); }
+.btn-nav-admin { background: rgba(200,151,58,0.2); border: 1px solid rgba(200,151,58,0.4); color: var(--dorado-claro); padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+.btn-nav-admin:hover { background: rgba(200,151,58,0.35); }
+
+/* ===== MODAL LOGIN (overlay) ===== */
+.modal-login-overlay {
+  display: none; position: fixed; inset: 0; z-index: 300;
+  background: rgba(0,0,0,0.65); backdrop-filter: blur(6px);
+  align-items: center; justify-content: center; padding: 20px;
+}
+.modal-login-overlay.abierto { display: flex; }
+.login-box {
+  background: var(--blanco); border-radius: 20px; padding: 44px 40px;
+  width: 100%; max-width: 420px; box-shadow: 0 24px 80px rgba(0,0,0,0.35);
+  position: relative;
+}
+.login-close { position: absolute; top: 16px; right: 16px; background: var(--crema-oscuro); border: none; border-radius: 50%; width: 32px; height: 32px; cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; }
+.login-logo { text-align: center; margin-bottom: 28px; }
+.login-logo .icon { width: 56px; height: 56px; background: var(--verde); border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 28px; margin: 0 auto 12px; }
+.login-logo h2 { font-family: 'Playfair Display', serif; font-size: 24px; color: var(--verde); }
+.login-logo p { font-size: 13px; color: var(--texto-muy-suave); margin-top: 3px; }
+.login-tabs { display: flex; border-radius: 10px; overflow: hidden; border: 1px solid var(--borde); margin-bottom: 24px; }
+.login-tab { flex: 1; padding: 9px; background: transparent; border: none; font-family: 'DM Sans', sans-serif; font-size: 14px; cursor: pointer; color: var(--texto-suave); transition: all 0.2s; }
+.login-tab.activo { background: var(--verde); color: var(--blanco); font-weight: 500; }
+.form-g { margin-bottom: 16px; }
+.form-g label { display: block; font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; color: var(--texto-suave); margin-bottom: 6px; }
+.form-g input, .form-g select { width: 100%; padding: 11px 14px; border: 1px solid var(--borde); border-radius: 8px; font-size: 15px; font-family: 'DM Sans', sans-serif; outline: none; transition: border-color 0.2s; background: var(--blanco); color: var(--texto); }
+.form-g input:focus, .form-g select:focus { border-color: var(--verde); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.btn-verde { width: 100%; padding: 13px; background: var(--verde); color: var(--blanco); border: none; border-radius: 8px; font-size: 15px; font-weight: 500; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s; margin-top: 6px; }
+.btn-verde:hover { background: var(--verde-hover); }
+.btn-verde:disabled { opacity: 0.5; cursor: not-allowed; }
+.login-error { background: #fef2f2; border: 1px solid #fecaca; color: #dc2626; padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 14px; display: none; }
+.login-info { font-size: 12px; color: var(--texto-muy-suave); text-align: center; margin-top: 14px; }
+
+/* ===== PÁGINAS ===== */
+.page { display: none; }
+.page.active { display: block; }
+
+/* ===== HERO ===== */
+.hero {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0F3D24 0%, #1B5E3B 50%, #0F3D24 100%);
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+  padding: 120px 5% 80px; position: relative; overflow: hidden;
+}
+.hero::before { content: ''; position: absolute; inset: 0; background-image: radial-gradient(circle at 80% 20%, rgba(200,151,58,0.12) 0%, transparent 50%), radial-gradient(circle at 10% 80%, rgba(200,151,58,0.08) 0%, transparent 40%); }
+.hero-badge { display: inline-flex; align-items: center; gap: 8px; background: rgba(200,151,58,0.2); border: 1px solid rgba(200,151,58,0.4); color: var(--dorado-claro); font-size: 12px; font-weight: 500; padding: 6px 16px; border-radius: 100px; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 32px; position: relative; z-index: 1; }
+.hero h1 { font-family: 'Playfair Display', serif; font-size: clamp(36px,5vw,72px); color: var(--blanco); line-height: 1.15; max-width: 700px; margin-bottom: 24px; font-weight: 700; position: relative; z-index: 1; }
+.hero h1 em { color: var(--dorado-claro); font-style: normal; }
+.hero p { color: rgba(255,255,255,0.72); font-size: 18px; max-width: 540px; margin-bottom: 48px; font-weight: 300; position: relative; z-index: 1; }
+.hero-actions { display: flex; gap: 16px; flex-wrap: wrap; position: relative; z-index: 1; }
+.btn-primary { background: var(--dorado); color: var(--verde); border: none; padding: 14px 32px; border-radius: 8px; font-size: 15px; font-weight: 500; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s; font-family: 'DM Sans', sans-serif; }
+.btn-primary:hover { background: var(--dorado-claro); transform: translateY(-1px); }
+.btn-secondary { background: transparent; color: var(--blanco); border: 1px solid rgba(255,255,255,0.4); padding: 14px 32px; border-radius: 8px; font-size: 15px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s; font-family: 'DM Sans', sans-serif; }
+.btn-secondary:hover { border-color: rgba(255,255,255,0.8); background: rgba(255,255,255,0.05); }
+.hero-stats { position: absolute; bottom: 48px; right: 5%; display: flex; gap: 48px; z-index: 1; }
+.stat-num { font-family: 'Playfair Display', serif; font-size: 36px; color: var(--dorado-claro); font-weight: 700; display: block; }
+.stat-label { color: rgba(255,255,255,0.5); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+
+/* ===== SECCIONES ===== */
+section { padding: 88px 5%; }
+.section-tag { display: inline-block; color: var(--verde); font-size: 12px; font-weight: 500; letter-spacing: 2px; text-transform: uppercase; border-bottom: 2px solid var(--dorado); padding-bottom: 4px; margin-bottom: 20px; }
+h2.section-title { font-family: 'Playfair Display', serif; font-size: clamp(28px,3.5vw,46px); font-weight: 700; line-height: 1.2; margin-bottom: 16px; }
+.section-desc { color: var(--texto-suave); font-size: 17px; max-width: 580px; margin-bottom: 56px; }
+
+/* ===== FILTROS Y BUSCADOR ===== */
+.buscador-wrap { position: relative; max-width: 480px; margin-bottom: 32px; }
+.buscador-wrap input { width: 100%; padding: 13px 48px 13px 20px; border: 1px solid var(--borde); border-radius: 100px; font-size: 15px; font-family: 'DM Sans', sans-serif; outline: none; background: var(--blanco); transition: border-color 0.2s; }
+.buscador-wrap input:focus { border-color: var(--verde); }
+.buscador-wrap button { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: var(--verde); border: none; border-radius: 100px; padding: 7px 16px; color: var(--blanco); cursor: pointer; font-size: 13px; font-family: 'DM Sans', sans-serif; }
+.filtros { display: flex; gap: 8px; margin-bottom: 40px; flex-wrap: wrap; }
+.filtro-btn { padding: 7px 18px; border-radius: 100px; border: 1px solid var(--borde); background: transparent; font-size: 13px; cursor: pointer; font-family: 'DM Sans', sans-serif; color: var(--texto-suave); transition: all 0.2s; }
+.filtro-btn:hover, .filtro-btn.activo { background: var(--verde); color: var(--blanco); border-color: var(--verde); }
+
+/* ===== CARDS ===== */
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px; }
+.card { background: var(--blanco); border: 1px solid var(--borde); border-radius: 12px; overflow: hidden; transition: all 0.3s; cursor: pointer; box-shadow: var(--sombra); }
+.card:hover { transform: translateY(-4px); box-shadow: var(--sombra-hover); }
+.card-top { height: 6px; background: linear-gradient(90deg, var(--verde), var(--dorado)); }
+.card-body { padding: 24px; }
+.card-cat { display: inline-block; font-size: 11px; font-weight: 500; padding: 4px 12px; border-radius: 100px; background: rgba(27,94,59,0.08); color: var(--verde); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+.card h3 { font-family: 'Playfair Display', serif; font-size: 17px; font-weight: 700; margin-bottom: 10px; line-height: 1.35; }
+.card p.desc { font-size: 14px; color: var(--texto-suave); margin-bottom: 20px; }
+.card-meta { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--crema-oscuro); padding-top: 14px; font-size: 13px; color: var(--texto-muy-suave); }
+.avatar { width: 26px; height: 26px; border-radius: 50%; background: var(--verde); color: var(--blanco); font-size: 10px; font-weight: 600; display: flex; align-items: center; justify-content: center; border: 2px solid var(--blanco); }
+
+/* ===== BADGES ===== */
+.badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 100px; text-transform: uppercase; letter-spacing: 0.5px; }
+.badge-pendiente { background: rgba(230,126,34,0.12); color: #a05a0a; }
+.badge-aprobado { background: rgba(27,94,59,0.12); color: var(--verde); }
+.badge-rechazado { background: rgba(192,57,43,0.12); color: var(--rojo); }
+
+/* ===== BLOGS ===== */
+.blogs-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.blog-featured { background: var(--verde); border-radius: 16px; padding: 40px; color: var(--blanco); display: flex; flex-direction: column; justify-content: flex-end; min-height: 380px; position: relative; overflow: hidden; cursor: pointer; transition: transform 0.2s; }
+.blog-featured:hover { transform: translateY(-4px); }
+.blog-featured::before { content: '✦'; position: absolute; top: 32px; right: 32px; font-size: 80px; opacity: 0.08; color: var(--dorado); }
+.blog-featured .card-cat { background: rgba(200,151,58,0.2); color: var(--dorado-claro); }
+.blog-featured h3 { font-family: 'Playfair Display', serif; font-size: 24px; font-weight: 700; margin: 16px 0 12px; }
+.blog-featured p { opacity: 0.75; font-size: 15px; }
+.blogs-lista { display: flex; flex-direction: column; gap: 14px; }
+.blog-item { background: var(--blanco); border-radius: 12px; padding: 18px 20px; display: flex; gap: 16px; border: 1px solid var(--borde); transition: all 0.2s; cursor: pointer; }
+.blog-item:hover { box-shadow: var(--sombra); transform: translateX(4px); }
+.blog-num { font-family: 'Playfair Display', serif; font-size: 28px; color: var(--crema-oscuro); font-weight: 700; line-height: 1; min-width: 36px; }
+.blog-info h4 { font-size: 14px; font-weight: 500; margin-bottom: 4px; line-height: 1.4; }
+.blog-info span { font-size: 12px; color: var(--texto-muy-suave); }
+
+/* ===== PUBLICAR (SECTION) ===== */
+#section-subir { background: var(--verde); color: var(--blanco); }
+#section-subir .section-tag { color: var(--dorado-claro); border-color: var(--dorado); }
+#section-subir h2.section-title { color: var(--blanco); }
+#section-subir .section-desc { color: rgba(255,255,255,0.65); }
+.upload-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
+.upload-tabs { display: flex; margin-bottom: 28px; border-radius: 10px; overflow: hidden; border: 1px solid rgba(255,255,255,0.15); }
+.tab-btn { flex: 1; padding: 11px; background: transparent; border: none; color: rgba(255,255,255,0.6); font-size: 14px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+.tab-btn.activo { background: var(--dorado); color: var(--verde); font-weight: 500; }
+
+/* Banner "inicia sesión para publicar" */
+.pub-login-banner {
+  background: rgba(200,151,58,0.15); border: 1px solid rgba(200,151,58,0.35);
+  border-radius: 12px; padding: 28px 32px; text-align: center;
+}
+.pub-login-banner p { color: rgba(255,255,255,0.75); font-size: 15px; margin-bottom: 20px; }
+.pub-login-banner h3 { font-family: 'Playfair Display', serif; font-size: 22px; color: var(--blanco); margin-bottom: 10px; }
+.btn-login-pub { background: var(--dorado); color: var(--verde); border: none; padding: 13px 32px; border-radius: 8px; font-size: 15px; font-weight: 500; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+.btn-login-pub:hover { background: var(--dorado-claro); }
+
+.form-g-dark { margin-bottom: 18px; }
+.form-g-dark label { display: block; font-size: 12px; font-weight: 500; margin-bottom: 7px; color: rgba(255,255,255,0.7); text-transform: uppercase; letter-spacing: 0.5px; }
+.form-g-dark input, .form-g-dark textarea, .form-g-dark select { width: 100%; padding: 11px 14px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: var(--blanco); font-size: 15px; font-family: 'DM Sans', sans-serif; transition: border-color 0.2s; outline: none; }
+.form-g-dark input::placeholder, .form-g-dark textarea::placeholder { color: rgba(255,255,255,0.35); }
+.form-g-dark input:focus, .form-g-dark textarea:focus, .form-g-dark select:focus { border-color: var(--dorado); }
+.form-g-dark select option { background: var(--verde); }
+.form-g-dark textarea { resize: vertical; min-height: 100px; }
+.zona-upload { border: 2px dashed rgba(255,255,255,0.25); border-radius: 12px; padding: 28px; text-align: center; margin-bottom: 16px; transition: all 0.2s; cursor: pointer; }
+.zona-upload:hover { border-color: var(--dorado); background: rgba(200,151,58,0.05); }
+.zona-upload .icon { font-size: 32px; display: block; margin-bottom: 8px; }
+.zona-upload p { color: rgba(255,255,255,0.5); font-size: 13px; }
+.btn-submit { width: 100%; padding: 14px; background: var(--dorado); color: var(--verde); border: none; border-radius: 8px; font-size: 16px; font-weight: 500; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.btn-submit:hover { background: var(--dorado-claro); }
+.btn-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+.info-card { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 24px; margin-bottom: 16px; }
+.info-card h4 { font-size: 15px; font-weight: 500; margin-bottom: 12px; color: var(--dorado-claro); }
+.info-card p { font-size: 14px; color: rgba(255,255,255,0.6); line-height: 1.7; }
+.pasos { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.pasos li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: rgba(255,255,255,0.6); }
+.paso-num { width: 22px; height: 22px; border-radius: 50%; background: var(--dorado); color: var(--verde); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
+.upload-success { background: rgba(27,94,59,0.3); border: 1px solid rgba(27,94,59,0.5); color: #a7f3c0; padding: 12px 16px; border-radius: 8px; font-size: 14px; margin-bottom: 16px; display: none; }
+.upload-error-msg { background: rgba(192,57,43,0.2); border: 1px solid rgba(192,57,43,0.4); color: #fca5a5; padding: 12px 16px; border-radius: 8px; font-size: 14px; margin-bottom: 16px; display: none; }
+
+/* ===== EQUIPO ===== */
+.equipo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px; }
+.medico-card { text-align: center; padding: 28px 20px; border-radius: 12px; border: 1px solid var(--borde); transition: all 0.3s; background: var(--blanco); }
+.medico-card:hover { transform: translateY(-6px); box-shadow: var(--sombra-hover); border-color: var(--verde); }
+.medico-avatar { width: 72px; height: 72px; border-radius: 50%; margin: 0 auto 14px; display: flex; align-items: center; justify-content: center; font-family: 'Playfair Display', serif; font-size: 24px; font-weight: 700; color: var(--blanco); }
+.medico-card h3 { font-size: 15px; font-weight: 500; margin-bottom: 4px; }
+.medico-card .esp { font-size: 12px; color: var(--verde); font-weight: 500; margin-bottom: 6px; }
+
+/* ===== ADMIN ===== */
+#page-admin { min-height: 100vh; background: #f0f2f5; padding-top: 68px; }
+.admin-layout { display: grid; grid-template-columns: 240px 1fr; min-height: calc(100vh - 68px); }
+.admin-sidebar { background: var(--verde); padding: 32px 0; display: flex; flex-direction: column; }
+.admin-sidebar h3 { font-family: 'Playfair Display', serif; font-size: 13px; color: rgba(255,255,255,0.4); padding: 0 24px 16px; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 12px; letter-spacing: 1px; text-transform: uppercase; }
+.sidebar-link { display: flex; align-items: center; gap: 10px; padding: 11px 24px; color: rgba(255,255,255,0.7); cursor: pointer; transition: all 0.2s; font-size: 14px; border-left: 3px solid transparent; }
+.sidebar-link:hover { background: rgba(255,255,255,0.08); color: var(--blanco); }
+.sidebar-link.activo { background: rgba(255,255,255,0.12); color: var(--blanco); border-left-color: var(--dorado); }
+.sidebar-spacer { flex: 1; }
+.admin-content { padding: 40px; overflow-y: auto; }
+.admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; }
+.admin-header h2 { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 700; }
+.stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+.stat-card { background: var(--blanco); border-radius: 12px; padding: 20px 24px; border: 1px solid var(--borde); }
+.stat-card .num { font-family: 'Playfair Display', serif; font-size: 36px; font-weight: 700; color: var(--verde); }
+.stat-card .lbl { font-size: 13px; color: var(--texto-muy-suave); margin-top: 4px; }
+.stat-card .sub { font-size: 12px; color: var(--amarillo); margin-top: 2px; }
+.admin-table-wrap { background: var(--blanco); border-radius: 12px; border: 1px solid var(--borde); overflow: hidden; }
+.admin-table-head { padding: 18px 24px; border-bottom: 1px solid var(--borde); display: flex; justify-content: space-between; align-items: center; }
+.admin-table-head h3 { font-size: 16px; font-weight: 500; }
+table.admin-table { width: 100%; border-collapse: collapse; }
+table.admin-table th { background: #f8f9fa; padding: 11px 14px; text-align: left; font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; color: var(--texto-muy-suave); border-bottom: 1px solid var(--borde); }
+table.admin-table td { padding: 13px 14px; border-bottom: 1px solid rgba(0,0,0,0.05); font-size: 14px; vertical-align: middle; }
+table.admin-table tr:last-child td { border-bottom: none; }
+table.admin-table tr:hover td { background: #fafafa; }
+.td-titulo { max-width: 240px; }
+.td-titulo strong { display: block; font-weight: 500; line-height: 1.3; margin-bottom: 2px; font-size: 14px; }
+.td-titulo span { font-size: 12px; color: var(--texto-muy-suave); }
+.accion-btn { padding: 5px 12px; border-radius: 6px; border: none; cursor: pointer; font-size: 12px; font-weight: 500; font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+.btn-aprobar { background: rgba(27,94,59,0.1); color: var(--verde); }
+.btn-aprobar:hover { background: var(--verde); color: var(--blanco); }
+.btn-rechazar { background: rgba(192,57,43,0.1); color: var(--rojo); }
+.btn-rechazar:hover { background: var(--rojo); color: var(--blanco); }
+.btn-ver { background: rgba(41,128,185,0.1); color: var(--azul); }
+.btn-ver:hover { background: var(--azul); color: var(--blanco); }
+.btn-eliminar { background: rgba(192,57,43,0.08); color: var(--rojo); }
+.btn-eliminar:hover { background: var(--rojo); color: var(--blanco); }
+.acciones { display: flex; gap: 5px; flex-wrap: wrap; }
+.empty-row td { text-align: center; color: var(--texto-muy-suave); padding: 40px; }
+.admin-tabs { display: flex; gap: 0; border-bottom: 2px solid var(--borde); margin-bottom: 24px; }
+.admin-tab { padding: 9px 18px; background: transparent; border: none; cursor: pointer; font-size: 14px; font-family: 'DM Sans', sans-serif; color: var(--texto-muy-suave); border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.2s; }
+.admin-tab.activo { color: var(--verde); border-bottom-color: var(--verde); font-weight: 500; }
+.usuarios-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.usuario-card { background: var(--blanco); border: 1px solid var(--borde); border-radius: 12px; padding: 18px; display: flex; gap: 14px; align-items: flex-start; }
+.usuario-info { flex: 1; }
+.usuario-info h4 { font-size: 15px; font-weight: 500; margin-bottom: 2px; }
+.usuario-info p { font-size: 13px; color: var(--texto-muy-suave); margin-bottom: 8px; }
+.badge-admin { background: rgba(200,151,58,0.15); color: #a05a0a; font-size: 11px; padding: 2px 8px; border-radius: 4px; font-weight: 600; }
+.badge-investigador { background: rgba(27,94,59,0.1); color: var(--verde); font-size: 11px; padding: 2px 8px; border-radius: 4px; font-weight: 600; }
+.alert-pendientes { background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 14px 20px; margin-bottom: 24px; font-size: 14px; color: #92400e; }
+.alert-ok { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 14px 20px; margin-bottom: 24px; font-size: 14px; color: #166534; }
+.dashboard-quick { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.quick-card { background: var(--blanco); border: 1px solid var(--borde); border-radius: 12px; padding: 20px 24px; cursor: pointer; transition: all 0.2s; }
+.quick-card:hover { box-shadow: var(--sombra); border-color: var(--verde); }
+.quick-card h3 { font-size: 16px; font-weight: 500; margin-bottom: 6px; }
+.quick-card p { font-size: 14px; color: var(--texto-suave); }
+.quick-card .go { font-size: 13px; color: var(--verde); margin-top: 12px; display: block; }
+
+/* ===== MODAL CONTENIDO ===== */
+.modal-overlay { display: none; position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); align-items: center; justify-content: center; padding: 24px; }
+.modal-overlay.abierto { display: flex; }
+.modal { background: var(--blanco); border-radius: 16px; max-width: 680px; width: 100%; max-height: 85vh; overflow-y: auto; position: relative; }
+.modal-sm { max-width: 460px; }
+.modal-header { padding: 28px 28px 0; display: flex; justify-content: space-between; align-items: start; }
+.modal-body { padding: 20px 28px 28px; }
+.modal-close { background: var(--crema-oscuro); border: none; border-radius: 50%; width: 34px; height: 34px; cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-left: 16px; }
+.modal-cat { font-size: 12px; color: var(--verde); font-weight: 500; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+.modal h2 { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 700; }
+.modal-content { font-size: 15px; color: var(--texto-suave); line-height: 1.8; margin-top: 16px; }
+.modal-content p { margin-bottom: 14px; }
+.modal-footer { border-top: 1px solid var(--borde); padding: 18px 28px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.btn-descarga { background: var(--verde); color: var(--blanco); border: none; padding: 10px 20px; border-radius: 8px; font-size: 14px; cursor: pointer; font-family: 'DM Sans', sans-serif; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.rechazo-box { background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 16px; margin-top: 16px; }
+.rechazo-box strong { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; color: #991b1b; }
+.rechazo-box p { color: #dc2626; font-size: 14px; }
+
+/* ===== MODAL RECHAZO ===== */
+#modal-rechazo-overlay .modal { max-width: 440px; }
+
+/* ===== MIS ENVÍOS ===== */
+.envio-item { display: flex; justify-content: space-between; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.08); gap: 8px; }
+.envio-item:last-child { border-bottom: none; }
+.envio-titulo { font-size: 13px; color: rgba(255,255,255,0.8); line-height: 1.3; margin-bottom: 3px; }
+.envio-meta { font-size: 11px; color: rgba(255,255,255,0.4); }
+
+/* ===== FOOTER ===== */
+footer { background: #0C2918; color: rgba(255,255,255,0.6); padding: 56px 5% 28px; }
+.footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 48px; margin-bottom: 40px; }
+.footer-brand p { font-size: 14px; margin-top: 14px; line-height: 1.7; }
+.footer-col h5 { color: var(--blanco); font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px; }
+.footer-col a { display: block; color: rgba(255,255,255,0.5); text-decoration: none; font-size: 14px; margin-bottom: 8px; transition: color 0.2s; cursor: pointer; }
+.footer-col a:hover { color: var(--dorado-claro); }
+.footer-bottom { border-top: 1px solid rgba(255,255,255,0.08); padding-top: 24px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+
+/* ===== LOADING / NOTIF ===== */
+.loading { display: flex; align-items: center; justify-content: center; padding: 60px; color: var(--texto-muy-suave); font-size: 15px; gap: 12px; }
+.spinner { width: 22px; height: 22px; border: 3px solid var(--borde); border-top-color: var(--verde); border-radius: 50%; animation: spin 0.8s linear infinite; flex-shrink: 0; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.notif { position: fixed; bottom: 32px; right: 32px; z-index: 500; background: var(--verde); color: var(--blanco); padding: 14px 22px; border-radius: 10px; box-shadow: 0 8px 32px rgba(0,0,0,0.2); transform: translateY(100px); opacity: 0; transition: all 0.4s; max-width: 320px; font-size: 14px; }
+.notif.visible { transform: translateY(0); opacity: 1; }
+.notif.error { background: var(--rojo); }
+.notif strong { display: block; font-size: 15px; margin-bottom: 2px; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .nav-links { display: none; }
+  .hero { padding: 100px 4% 100px; }
+  .hero-stats { position: static; margin-top: 48px; gap: 32px; }
+  section { padding: 64px 4%; }
+  .blogs-layout, .upload-layout, .footer-grid { grid-template-columns: 1fr; }
+  .admin-layout { grid-template-columns: 1fr; }
+  .admin-sidebar { display: none; }
+  .stats-row { grid-template-columns: 1fr 1fr; }
+  .dashboard-quick { grid-template-columns: 1fr; }
+}
+@keyframes fadeUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+.hero > * { animation: fadeUp 0.6s ease both; }
+.hero-badge { animation-delay: 0.1s; }
+.hero h1 { animation-delay: 0.2s; }
+.hero p { animation-delay: 0.3s; }
+.hero-actions { animation-delay: 0.4s; }
+</style>
+</head>
+<body>
+
+<!-- ===== NAV (siempre visible) ===== -->
+<nav>
+  <div class="nav-logo" onclick="irInicio()">
+    <div class="nav-logo-icon">⚕</div>
+    <div class="nav-logo-text">
+      <strong>MedUAC</strong>
+      <span>Universidad Andina del Cusco</span>
+    </div>
+  </div>
+  <div class="nav-links">
+    <a onclick="irSeccion('section-investigaciones')">Investigaciones</a>
+    <a onclick="irSeccion('section-blogs')">Blog</a>
+    <a onclick="irSeccion('section-noticias')">Noticias</a>
+    <a onclick="irSeccion('section-equipo')">Equipo</a>
+    <!-- Solo visible si hay sesión -->
+    <a onclick="irSeccion('section-subir')" class="nav-cta" id="nav-publicar" style="display:none;">Publicar</a>
+  </div>
+  <!-- Sin sesión -->
+  <div id="nav-sin-sesion" class="nav-auth">
+    <a onclick="abrirLogin('publicar')" style="color:rgba(255,255,255,0.7);cursor:pointer;font-size:14px;">Soy investigador</a>
+  </div>
+  <!-- Con sesión -->
+  <div id="nav-con-sesion" class="nav-auth" style="display:none;">
+    <span class="nav-user-name" id="nav-user-name"></span>
+    <button class="btn-nav-admin" id="btn-nav-admin" onclick="mostrarAdmin()" style="display:none;">⚙ Admin</button>
+    <button class="btn-nav-small" onclick="doLogout()">Salir</button>
+  </div>
+</nav>
+
+<!-- ===== MODAL LOGIN ===== -->
+<div class="modal-login-overlay" id="modal-login">
+  <div class="login-box">
+    <button class="login-close" onclick="cerrarLogin()">×</button>
+    <div class="login-logo">
+      <div class="icon">⚕</div>
+      <h2>Acceso Investigadores</h2>
+      <p>Universidad Andina del Cusco</p>
+    </div>
+    <div class="login-tabs">
+      <button class="login-tab activo" onclick="switchTab(this,'login')">Iniciar sesión</button>
+      <button class="login-tab" onclick="switchTab(this,'registro')">Registrarse</button>
+    </div>
+    <div id="login-error" class="login-error"></div>
+
+    <!-- Login -->
+    <div id="form-login">
+      <div class="form-g">
+        <label>Correo institucional</label>
+        <input type="email" id="login-email" placeholder="nombre@uac.edu.pe" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <div class="form-g">
+        <label>Contraseña</label>
+        <input type="password" id="login-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <button class="btn-verde" id="btn-do-login" onclick="doLogin()">Ingresar →</button>
+      <p class="login-info">Solo investigadores y administradores registrados pueden publicar.</p>
+    </div>
+
+    <!-- Registro -->
+    <div id="form-registro" style="display:none;">
+      <div class="form-row">
+        <div class="form-g"><label>Nombre</label><input type="text" id="reg-nombre" placeholder="Juan"></div>
+        <div class="form-g"><label>Apellido</label><input type="text" id="reg-apellido" placeholder="García"></div>
+      </div>
+      <div class="form-g"><label>Correo</label><input type="email" id="reg-email" placeholder="nombre@uac.edu.pe"></div>
+      <div class="form-g"><label>Especialidad</label><input type="text" id="reg-especialidad" placeholder="Medicina Interna"></div>
+      <div class="form-g"><label>Contraseña</label><input type="password" id="reg-pass" placeholder="Mínimo 6 caracteres"></div>
+      <button class="btn-verde" onclick="doRegistro()">Crear cuenta →</button>
+      <p class="login-info">Un administrador puede cambiar tu rol en cualquier momento.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PÁGINA PRINCIPAL (pública) ===== -->
+<div id="page-home" class="page active">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-badge">⚕ Facultad de Ciencias de la Salud · UAC</div>
+    <h1>Investigación médica que <em>transforma</em> el Cusco</h1>
+    <p>Plataforma de publicación científica del grupo de médicos investigadores de la Universidad Andina del Cusco. Compartimos conocimiento para mejorar la salud en los Andes.</p>
+    <div class="hero-actions">
+      <button class="btn-primary" onclick="irSeccion('section-investigaciones')">Ver investigaciones →</button>
+      <button class="btn-secondary" onclick="abrirLogin('publicar')">Soy investigador</button>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><span class="stat-num" id="stat-inv">—</span><span class="stat-label">Investigaciones</span></div>
+      <div class="stat"><span class="stat-num" id="stat-med">—</span><span class="stat-label">Médicos</span></div>
+      <div class="stat"><span class="stat-num" id="stat-not">—</span><span class="stat-label">Noticias</span></div>
+    </div>
+  </section>
+
+  <!-- INVESTIGACIONES -->
+  <section id="section-investigaciones" style="background:var(--blanco);">
+    <div class="section-tag">Investigaciones</div>
+    <h2 class="section-title">Publicaciones científicas</h2>
+    <p class="section-desc">Artículos y estudios de campo realizados por nuestros médicos investigadores.</p>
+    <div class="buscador-wrap">
+      <input type="text" id="buscador-inv" placeholder="Buscar por título, autor o área..." oninput="aplicarFiltrosInv()">
+      <button onclick="aplicarFiltrosInv()">Buscar</button>
+    </div>
+    <div class="filtros" id="filtros-inv">
+      <button class="filtro-btn activo" onclick="filtrarInv(this,'')">Todos</button>
+      <button class="filtro-btn" onclick="filtrarInv(this,'Medicina Interna')">Medicina Interna</button>
+      <button class="filtro-btn" onclick="filtrarInv(this,'Pediatría')">Pediatría</button>
+      <button class="filtro-btn" onclick="filtrarInv(this,'Salud Pública y Epidemiología')">Salud Pública</button>
+      <button class="filtro-btn" onclick="filtrarInv(this,'Cirugía General')">Cirugía</button>
+      <button class="filtro-btn" onclick="filtrarInv(this,'Ginecología y Obstetricia')">Ginecología</button>
+      <button class="filtro-btn" onclick="filtrarInv(this,'Medicina de Altura')">Medicina de Altura</button>
+    </div>
+    <div class="grid-3" id="inv-grid"><div class="loading"><div class="spinner"></div>Cargando...</div></div>
+  </section>
+
+  <!-- BLOGS -->
+  <section id="section-blogs" style="background:var(--crema);">
+    <div class="section-tag">Blog Médico</div>
+    <h2 class="section-title">Artículos y reflexiones</h2>
+    <p class="section-desc">Nuestros médicos comparten perspectivas, casos clínicos y avances en medicina andina.</p>
+    <div id="blogs-wrap"><div class="loading"><div class="spinner"></div>Cargando...</div></div>
+  </section>
+
+  <!-- NOTICIAS -->
+  <section id="section-noticias" style="background:var(--blanco);">
+    <div class="section-tag">Noticias</div>
+    <h2 class="section-title">Novedades de la Facultad</h2>
+    <p class="section-desc">Comunicados, eventos y noticias de la Facultad de Ciencias de la Salud de la UAC.</p>
+    <div class="grid-3" id="noticias-grid"><div class="loading"><div class="spinner"></div>Cargando...</div></div>
+  </section>
+
+  <!-- PUBLICAR (visible solo con sesión) -->
+  <section id="section-subir">
+    <div class="section-tag">Publicar</div>
+    <h2 class="section-title">Comparte tu trabajo</h2>
+    <p class="section-desc">Sube tu investigación, artículo de blog o noticia para revisión del comité editorial.</p>
+
+    <!-- Sin sesión: banner -->
+    <div id="pub-sin-sesion" class="pub-login-banner">
+      <h3>¿Eres investigador de la UAC?</h3>
+      <p>Inicia sesión con tu cuenta institucional para publicar investigaciones, blogs y noticias.</p>
+      <button class="btn-login-pub" onclick="abrirLogin('publicar')">Iniciar sesión para publicar</button>
+    </div>
+
+    <!-- Con sesión: formulario -->
+    <div id="pub-con-sesion" style="display:none;">
+      <div class="upload-layout">
+        <div>
+          <div class="upload-tabs">
+            <button class="tab-btn activo" onclick="cambiarTabSubir(this,'investigacion')">Investigación</button>
+            <button class="tab-btn" onclick="cambiarTabSubir(this,'blog')">Blog</button>
+            <button class="tab-btn" onclick="cambiarTabSubir(this,'noticia')">Noticia</button>
+          </div>
+          <div id="upload-success" class="upload-success"></div>
+          <div id="upload-error" class="upload-error-msg"></div>
+
+          <!-- INVESTIGACIÓN -->
+          <div id="tab-investigacion">
+            <div class="form-g-dark"><label>Título *</label><input type="text" id="inv-titulo" placeholder="Título completo de la investigación"></div>
+            <div class="form-g-dark"><label>Resumen / Abstract *</label><textarea id="inv-resumen" placeholder="Objetivo, metodología y conclusiones principales..."></textarea></div>
+            <div class="form-g-dark"><label>Contenido completo</label><textarea id="inv-contenido" style="min-height:130px;" placeholder="Desarrollo completo de la investigación..."></textarea></div>
+            <div class="form-g-dark">
+              <label>Área de especialidad *</label>
+              <select id="inv-area">
+                <option value="" disabled selected>Selecciona un área</option>
+                <option>Medicina Interna</option><option>Pediatría</option><option>Cirugía General</option>
+                <option>Ginecología y Obstetricia</option><option>Salud Pública y Epidemiología</option>
+                <option>Cardiología</option><option>Infectología</option><option>Medicina Familiar</option>
+                <option>Neurología</option><option>Medicina de Altura</option>
+              </select>
+            </div>
+            <div class="form-g-dark"><label>Autores (separados por coma)</label><input type="text" id="inv-autores" placeholder="Dr. García M., Dra. Quispe R."></div>
+            <div class="form-g-dark">
+              <label>Archivo PDF</label>
+              <div class="zona-upload" onclick="document.getElementById('inv-pdf').click()">
+                <span class="icon">📄</span>
+                <p>Haz clic para seleccionar tu PDF<br><small>Máximo 20 MB</small></p>
+              </div>
+              <input type="file" id="inv-pdf" accept=".pdf" style="display:none" onchange="mostrarArchivo(this,'inv-pdf-lbl')">
+              <div id="inv-pdf-lbl" style="font-size:13px;color:rgba(255,255,255,0.5);margin-top:-8px;"></div>
+            </div>
+            <button class="btn-submit" id="btn-inv" onclick="subirInvestigacion()">Enviar para revisión →</button>
+          </div>
+
+          <!-- BLOG -->
+          <div id="tab-blog" style="display:none;">
+            <div class="form-g-dark"><label>Título *</label><input type="text" id="blog-titulo" placeholder="Título del artículo"></div>
+            <div class="form-g-dark"><label>Resumen *</label><textarea id="blog-resumen" placeholder="Descripción breve..."></textarea></div>
+            <div class="form-g-dark"><label>Contenido completo *</label><textarea id="blog-contenido" style="min-height:150px;" placeholder="Texto completo del artículo..."></textarea></div>
+            <div class="form-g-dark">
+              <label>Área *</label>
+              <select id="blog-area">
+                <option value="" disabled selected>Selecciona un área</option>
+                <option>Medicina Interna</option><option>Pediatría</option><option>Salud Pública</option>
+                <option>Medicina de Altura</option><option>Infectología</option><option>Cardiología</option>
+                <option>Medicina Familiar</option><option>Ginecología y Obstetricia</option>
+              </select>
+            </div>
+            <button class="btn-submit" id="btn-blog" onclick="subirBlog()">Enviar para revisión →</button>
+          </div>
+
+          <!-- NOTICIA -->
+          <div id="tab-noticia" style="display:none;">
+            <div class="form-g-dark"><label>Título *</label><input type="text" id="not-titulo" placeholder="Título de la noticia"></div>
+            <div class="form-g-dark"><label>Resumen *</label><textarea id="not-resumen" placeholder="Descripción breve..."></textarea></div>
+            <div class="form-g-dark"><label>Contenido completo *</label><textarea id="not-contenido" style="min-height:150px;" placeholder="Texto completo de la noticia..."></textarea></div>
+            <div class="form-g-dark">
+              <label>Categoría *</label>
+              <select id="not-categoria">
+                <option value="" disabled selected>Selecciona categoría</option>
+                <option>Eventos</option><option>Convocatorias</option><option>Logros</option>
+                <option>Conferencias</option><option>Institucional</option><option>Salud Pública</option>
+              </select>
+            </div>
+            <button class="btn-submit" id="btn-not" onclick="subirNoticia()">Enviar para revisión →</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="info-card">
+            <h4>¿Cómo funciona?</h4>
+            <ol class="pasos">
+              <li><span class="paso-num">1</span>Completa el formulario con los datos de tu publicación.</li>
+              <li><span class="paso-num">2</span>El comité editorial lo revisa en 5–10 días hábiles.</li>
+              <li><span class="paso-num">3</span>Recibes notificación de aprobación o con observaciones.</li>
+              <li><span class="paso-num">4</span>Tu trabajo queda publicado e indexado en la plataforma.</li>
+            </ol>
+          </div>
+          <div class="info-card">
+            <h4>Mis envíos recientes</h4>
+            <div id="mis-envios"><p>Cargando...</p></div>
+          </div>
+          <div class="info-card">
+            <h4>Contacto editorial</h4>
+            <p>¿Dudas sobre tu envío?<br>
+            ✉ <span style="color:var(--dorado-claro)">investigacion@uac.edu.pe</span><br>
+            ☎ <span style="color:var(--dorado-claro)">(084) 605 000</span></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EQUIPO -->
+  <section id="section-equipo" style="background:var(--blanco);">
+    <div class="section-tag">Nuestro Equipo</div>
+    <h2 class="section-title">Médicos investigadores</h2>
+    <p class="section-desc">Profesionales de la UAC comprometidos con la investigación y la salud del Cusco.</p>
+    <div class="equipo-grid" id="equipo-grid"><div class="loading"><div class="spinner"></div>Cargando...</div></div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <strong style="color:white;font-family:'Playfair Display',serif;font-size:22px;">MedUAC</strong>
+        <span style="color:rgba(255,255,255,0.4);font-size:11px;letter-spacing:1px;text-transform:uppercase;display:block;margin-top:4px;">Investigación Médica · UAC</span>
+        <p>Plataforma de publicación científica de la Facultad de Ciencias de la Salud, Universidad Andina del Cusco. Investigamos para transformar la salud en los Andes.</p>
+      </div>
+      <div class="footer-col">
+        <h5>Explorar</h5>
+        <a onclick="irSeccion('section-investigaciones')">Investigaciones</a>
+        <a onclick="irSeccion('section-blogs')">Blog médico</a>
+        <a onclick="irSeccion('section-noticias')">Noticias</a>
+        <a onclick="irSeccion('section-equipo')">Equipo</a>
+      </div>
+      <div class="footer-col">
+        <h5>Publicar</h5>
+        <a onclick="abrirLogin('publicar')">Iniciar sesión</a>
+        <a>Normas editoriales</a>
+        <a>Acceso abierto</a>
+      </div>
+      <div class="footer-col">
+        <h5>Contacto</h5>
+        <a>investigacion@uac.edu.pe</a>
+        <a>(084) 605 000</a>
+        <a>Av. de la Cultura 733, Cusco</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2025 MedUAC · Universidad Andina del Cusco. Todos los derechos reservados.</span>
+    </div>
+  </footer>
+</div>
+
+<!-- ===== PÁGINA ADMIN ===== -->
+<div id="page-admin" class="page">
+  <div class="admin-layout">
+    <div class="admin-sidebar">
+      <h3>Panel Admin</h3>
+      <div class="sidebar-link activo" onclick="adminTab('dashboard',this)">📊 Dashboard</div>
+      <div class="sidebar-link" onclick="adminTab('investigaciones',this)">🔬 Investigaciones</div>
+      <div class="sidebar-link" onclick="adminTab('blogs',this)">✍️ Blogs</div>
+      <div class="sidebar-link" onclick="adminTab('noticias',this)">📰 Noticias</div>
+      <div class="sidebar-link" onclick="adminTab('usuarios',this)">👥 Usuarios</div>
+      <div class="sidebar-spacer"></div>
+      <div class="sidebar-link" onclick="volverAlSitio()">🏠 Volver al sitio</div>
+    </div>
+    <div class="admin-content" id="admin-content">
+      <div class="loading"><div class="spinner"></div>Cargando...</div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CONTENIDO (público y admin) -->
+<div class="modal-overlay" id="modal-overlay" onclick="if(event.target===this)cerrarModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-cat" id="m-cat"></div>
+        <h2 id="m-titulo"></h2>
+      </div>
+      <button class="modal-close" onclick="cerrarModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="m-meta" style="font-size:13px;color:var(--texto-muy-suave);margin-bottom:12px;"></div>
+      <div class="modal-content" id="m-content"></div>
+      <div id="m-rechazo"></div>
+    </div>
+    <div class="modal-footer" id="m-footer"></div>
+  </div>
+</div>
+
+<!-- MODAL RECHAZO -->
+<div class="modal-overlay" id="modal-rechazo-overlay" onclick="if(event.target===this)cerrarRechazo()">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <div><h2>Rechazar publicación</h2></div>
+      <button class="modal-close" onclick="cerrarRechazo()">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:14px;color:var(--texto-suave);margin-bottom:16px;">Escribe el motivo del rechazo para que el autor pueda corregir y reenviar su trabajo.</p>
+      <textarea id="rechazo-just" placeholder="Motivo del rechazo..." style="width:100%;padding:12px;border:1px solid var(--borde);border-radius:8px;font-size:14px;font-family:'DM Sans',sans-serif;resize:vertical;min-height:100px;outline:none;margin-bottom:16px;"></textarea>
+      <div style="display:flex;gap:10px;">
+        <button style="background:var(--rojo);color:white;border:none;padding:11px 20px;border-radius:8px;font-size:14px;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:500;" onclick="confirmarRechazo()">Confirmar rechazo</button>
+        <button style="background:var(--crema-oscuro);border:none;padding:11px 16px;border-radius:8px;font-size:14px;cursor:pointer;font-family:'DM Sans',sans-serif;" onclick="cerrarRechazo()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIF -->
+<div class="notif" id="notif"><strong id="notif-t"></strong><span id="notif-m"></span></div>
+
+<script>
+// ===== SUPABASE =====
+const { createClient } = supabase;
+const sb = createClient(
+  'https://mqveaffmbnwltokxdjgo.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1xdmVhZmZtYm53bHRva3hkamdvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA2OTA2MTgsImV4cCI6MjA5NjI2NjYxOH0.jGXvmDzhbFlOwQqbsJ4ISeEX4FvJEBnxxr3G09T0ByI'
+);
+
+// ===== ESTADO =====
+let currentUser = null;
+let currentProfile = null;
+let allInv = [], allBlogs = [], allNoticias = [];
+let invFiltroArea = '';
+let rechazoTarget = null;
+let destAfterLogin = null;
+let tabSubir = 'investigacion';
+
+const COLORES = ['#1B5E3B','#6B3FA0','#C8973A','#D85A30','#185FA5','#639922','#993556','#3B6D11'];
+
+// ===== UTILS =====
+function truncar(s, n) { return s && s.length > n ? s.slice(0,n)+'…' : (s||''); }
+function fecha(s) {
+  if (!s) return '';
+  return new Date(s).toLocaleDateString('es-PE',{day:'numeric',month:'short',year:'numeric'});
+}
+function iniciales(nombre) { return (nombre||'').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase(); }
+function notif(t, m, err=false) {
+  const n = document.getElementById('notif');
+  document.getElementById('notif-t').textContent = t;
+  document.getElementById('notif-m').textContent = m;
+  n.className = 'notif' + (err?' error':'') + ' visible';
+  setTimeout(()=>{ n.className='notif'+(err?' error':''); }, 4500);
+}
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+function irInicio() { showPage('page-home'); }
+function irSeccion(id) {
+  showPage('page-home');
+  setTimeout(()=>{
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({behavior:'smooth'});
+  }, 50);
+}
+function volverAlSitio() {
+  showPage('page-home');
+}
+
+// ===== LOGIN MODAL =====
+function abrirLogin(dest) {
+  destAfterLogin = dest || null;
+  document.getElementById('modal-login').classList.add('abierto');
+  document.getElementById('login-error').style.display = 'none';
+  document.body.style.overflow = 'hidden';
+}
+function cerrarLogin() {
+  document.getElementById('modal-login').classList.remove('abierto');
+  document.body.style.overflow = '';
+}
+function switchTab(btn, tab) {
+  document.querySelectorAll('.login-tab').forEach(b=>b.classList.remove('activo'));
+  btn.classList.add('activo');
+  document.getElementById('form-login').style.display = tab==='login'?'block':'none';
+  document.getElementById('form-registro').style.display = tab==='registro'?'block':'none';
+  document.getElementById('login-error').style.display = 'none';
+}
+
+async function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  const btn = document.getElementById('btn-do-login');
+  btn.textContent = 'Ingresando…'; btn.disabled = true;
+  const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+  btn.textContent = 'Ingresar →'; btn.disabled = false;
+  if (error) {
+    const el = document.getElementById('login-error');
+    el.textContent = 'Correo o contraseña incorrectos.';
+    el.style.display = 'block';
+    return;
+  }
+  await onSesion(data.user);
+}
+
+async function doRegistro() {
+  const nombre = document.getElementById('reg-nombre').value.trim();
+  const apellido = document.getElementById('reg-apellido').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const esp = document.getElementById('reg-especialidad').value.trim();
+  const pass = document.getElementById('reg-pass').value;
+  if (!nombre||!apellido||!email||!pass) { notif('Error','Completa todos los campos.',true); return; }
+  const { data, error } = await sb.auth.signUp({
+    email, password: pass,
+    options: { data: { nombre, apellido, especialidad: esp, rol: 'investigador' } }
+  });
+  if (error) {
+    const el = document.getElementById('login-error');
+    el.textContent = error.message;
+    el.style.display = 'block';
+    return;
+  }
+  notif('¡Cuenta creada!','Ya puedes publicar tus investigaciones.');
+  await onSesion(data.user);
+}
+
+async function onSesion(user) {
+  currentUser = user;
+  const { data: profile } = await sb.from('profiles').select('*').eq('id', user.id).single();
+  currentProfile = profile;
+  cerrarLogin();
+  actualizarNavAuth();
+  actualizarSeccionPublicar();
+  loadMisEnvios();
+  // Ir al destino si había uno
+  if (destAfterLogin === 'publicar') {
+    irSeccion('section-subir');
+  } else if (destAfterLogin === 'admin') {
+    mostrarAdmin();
+  }
+  destAfterLogin = null;
+}
+
+function actualizarNavAuth() {
+  const sinSesion = document.getElementById('nav-sin-sesion');
+  const conSesion = document.getElementById('nav-con-sesion');
+  const navPublicar = document.getElementById('nav-publicar');
+  const btnAdmin = document.getElementById('btn-nav-admin');
+  if (currentUser && currentProfile) {
+    sinSesion.style.display = 'none';
+    conSesion.style.display = 'flex';
+    navPublicar.style.display = 'inline';
+    document.getElementById('nav-user-name').textContent = `${currentProfile.nombre} ${currentProfile.apellido}`;
+    btnAdmin.style.display = currentProfile.rol === 'admin' ? 'inline-block' : 'none';
+  } else {
+    sinSesion.style.display = 'flex';
+    conSesion.style.display = 'none';
+    navPublicar.style.display = 'none';
+  }
+}
+
+function actualizarSeccionPublicar() {
+  const sinSesion = document.getElementById('pub-sin-sesion');
+  const conSesion = document.getElementById('pub-con-sesion');
+  if (currentUser) {
+    sinSesion.style.display = 'none';
+    conSesion.style.display = 'block';
+  } else {
+    sinSesion.style.display = 'block';
+    conSesion.style.display = 'none';
+  }
+}
+
+async function doLogout() {
+  await sb.auth.signOut();
+  currentUser = null; currentProfile = null;
+  actualizarNavAuth();
+  actualizarSeccionPublicar();
+  showPage('page-home');
+  notif('Sesión cerrada','Hasta pronto.');
+}
+
+function mostrarAdmin() {
+  if (!currentProfile || currentProfile.rol !== 'admin') {
+    notif('Sin acceso','Solo los administradores pueden acceder.',true);
+    return;
+  }
+  showPage('page-admin');
+  adminTab('dashboard', document.querySelector('.sidebar-link.activo'));
+}
+
+// ===== CARGAR DATOS PÚBLICOS =====
+async function cargarDatosPublicos() {
+  await Promise.all([cargarInvestigaciones(), cargarBlogs(), cargarNoticias(), cargarEquipo(), cargarStats()]);
+}
+
+async function cargarStats() {
+  const [r1, r2, r3] = await Promise.all([
+    sb.from('investigaciones').select('*',{count:'exact',head:true}).eq('estado','aprobado'),
+    sb.from('noticias').select('*',{count:'exact',head:true}).eq('estado','aprobado'),
+    sb.from('profiles').select('*',{count:'exact',head:true}).eq('activo',true),
+  ]);
+  document.getElementById('stat-inv').textContent = r1.count||0;
+  document.getElementById('stat-not').textContent = r2.count||0;
+  document.getElementById('stat-med').textContent = r3.count||0;
+}
+
+async function cargarInvestigaciones() {
+  const { data } = await sb.from('investigaciones').select('*').eq('estado','aprobado').order('created_at',{ascending:false});
+  allInv = data || [];
+  renderInv(allInv);
+}
+function renderInv(lista) {
+  const g = document.getElementById('inv-grid');
+  if (!lista.length) { g.innerHTML = '<p style="color:var(--texto-muy-suave);padding:40px 0;">No hay investigaciones publicadas aún.</p>'; return; }
+  g.innerHTML = lista.map(i=>`
+    <div class="card" onclick="verInv('${i.id}')">
+      <div class="card-top"></div>
+      <div class="card-body">
+        <span class="card-cat">${i.area}</span>
+        <h3>${i.titulo}</h3>
+        <p class="desc">${truncar(i.resumen,115)}</p>
+        <div class="card-meta">
+          <div style="display:flex;align-items:center;gap:4px;">
+            ${(i.autores||[]).slice(0,2).map(a=>`<div class="avatar">${iniciales(a)}</div>`).join('')}
+            <span style="font-size:12px;margin-left:4px;">${(i.autores||[]).join(', ')}</span>
+          </div>
+          <span style="font-size:11px;">${fecha(i.created_at)}</span>
+        </div>
+      </div>
+    </div>`).join('');
+}
+function filtrarInv(btn, area) {
+  document.querySelectorAll('#filtros-inv .filtro-btn').forEach(b=>b.classList.remove('activo'));
+  btn.classList.add('activo');
+  invFiltroArea = area;
+  aplicarFiltrosInv();
+}
+function aplicarFiltrosInv() {
+  const q = (document.getElementById('buscador-inv').value||'').toLowerCase();
+  let lista = allInv;
+  if (invFiltroArea) lista = lista.filter(i=>i.area===invFiltroArea);
+  if (q) lista = lista.filter(i=>
+    i.titulo.toLowerCase().includes(q)||
+    i.resumen.toLowerCase().includes(q)||
+    (i.autores||[]).some(a=>a.toLowerCase().includes(q))||
+    i.area.toLowerCase().includes(q)
+  );
+  renderInv(lista);
+}
+
+async function cargarBlogs() {
+  const { data } = await sb.from('blogs').select('*').eq('estado','aprobado').order('created_at',{ascending:false});
+  allBlogs = data || [];
+  renderBlogs(allBlogs);
+}
+function renderBlogs(lista) {
+  const wrap = document.getElementById('blogs-wrap');
+  if (!lista.length) { wrap.innerHTML = '<p style="color:var(--texto-muy-suave);">No hay artículos de blog publicados aún.</p>'; return; }
+  const f = lista[0];
+  const resto = lista.slice(1,5);
+  wrap.innerHTML = `
+    <div class="blogs-layout">
+      <div class="blog-featured" onclick="verBlog('${f.id}')">
+        <span class="card-cat">${f.area}</span>
+        <h3>${f.titulo}</h3>
+        <p>${truncar(f.resumen,120)}</p>
+        <span style="color:var(--dorado-claro);font-size:13px;margin-top:16px;display:inline-block;">Leer artículo →</span>
+      </div>
+      <div class="blogs-lista">
+        ${resto.map((b,i)=>`
+          <div class="blog-item" onclick="verBlog('${b.id}')">
+            <div class="blog-num">0${i+1}</div>
+            <div class="blog-info">
+              <h4>${b.titulo}</h4>
+              <span>${b.autor_nombre} · ${b.area} · ${fecha(b.created_at)}</span>
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+}
+
+async function cargarNoticias() {
+  const { data } = await sb.from('noticias').select('*').eq('estado','aprobado').order('created_at',{ascending:false});
+  allNoticias = data || [];
+  renderNoticias(allNoticias);
+}
+function renderNoticias(lista) {
+  const g = document.getElementById('noticias-grid');
+  if (!lista.length) { g.innerHTML = '<p style="color:var(--texto-muy-suave);padding:40px 0;">No hay noticias publicadas aún.</p>'; return; }
+  g.innerHTML = lista.map(n=>`
+    <div class="card" onclick="verNoticia('${n.id}')">
+      <div class="card-top"></div>
+      <div class="card-body">
+        <span class="card-cat">${n.categoria}</span>
+        <h3>${n.titulo}</h3>
+        <p class="desc">${truncar(n.resumen,115)}</p>
+        <div class="card-meta">
+          <span>${n.autor_nombre}</span>
+          <span style="font-size:11px;">${fecha(n.created_at)}</span>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+async function cargarEquipo() {
+  const { data } = await sb.from('profiles').select('*').eq('activo',true).order('nombre');
+  const g = document.getElementById('equipo-grid');
+  if (!data||!data.length) { g.innerHTML = '<p style="color:var(--texto-muy-suave);">Sin integrantes aún.</p>'; return; }
+  g.innerHTML = data.map((m,i)=>`
+    <div class="medico-card">
+      <div class="medico-avatar" style="background:${COLORES[i%COLORES.length]}">${iniciales(m.nombre+' '+m.apellido)}</div>
+      <h3>${m.nombre} ${m.apellido}</h3>
+      <div class="esp">${m.especialidad||'—'}</div>
+      <span style="font-size:11px;color:var(--texto-muy-suave);">${m.rol==='admin'?'⚙ Administrador':'Investigador'}</span>
+    </div>`).join('');
+}
+
+// ===== VER CONTENIDO (modales públicos) =====
+function abrirModal() { document.getElementById('modal-overlay').classList.add('abierto'); document.body.style.overflow='hidden'; }
+function cerrarModal() { document.getElementById('modal-overlay').classList.remove('abierto'); document.body.style.overflow=''; }
+
+function verInv(id) {
+  const i = allInv.find(x=>x.id===id); if(!i) return;
+  document.getElementById('m-cat').textContent = i.area;
+  document.getElementById('m-titulo').textContent = i.titulo;
+  document.getElementById('m-meta').innerHTML = `Autores: ${(i.autores||[]).join(', ')} · ${fecha(i.created_at)}`;
+  document.getElementById('m-content').innerHTML = (i.contenido||i.resumen||'').split('\n').filter(p=>p.trim()).map(p=>`<p>${p}</p>`).join('');
+  document.getElementById('m-rechazo').innerHTML = '';
+  document.getElementById('m-footer').innerHTML = i.archivo_url
+    ? `<a href="${i.archivo_url}" target="_blank" class="btn-descarga">⬇ Descargar PDF</a>`
+    : '<span style="font-size:13px;color:var(--texto-muy-suave);">Sin archivo adjunto</span>';
+  abrirModal();
+}
+function verBlog(id) {
+  const b = allBlogs.find(x=>x.id===id); if(!b) return;
+  document.getElementById('m-cat').textContent = b.area;
+  document.getElementById('m-titulo').textContent = b.titulo;
+  document.getElementById('m-meta').innerHTML = `${b.autor_nombre} · ${fecha(b.created_at)}`;
+  document.getElementById('m-content').innerHTML = (b.contenido||'').split('\n').filter(p=>p.trim()).map(p=>`<p>${p}</p>`).join('');
+  document.getElementById('m-rechazo').innerHTML = '';
+  document.getElementById('m-footer').innerHTML = '';
+  abrirModal();
+}
+function verNoticia(id) {
+  const n = allNoticias.find(x=>x.id===id); if(!n) return;
+  document.getElementById('m-cat').textContent = n.categoria;
+  document.getElementById('m-titulo').textContent = n.titulo;
+  document.getElementById('m-meta').innerHTML = `${n.autor_nombre} · ${fecha(n.created_at)}`;
+  document.getElementById('m-content').innerHTML = (n.contenido||'').split('\n').filter(p=>p.trim()).map(p=>`<p>${p}</p>`).join('');
+  document.getElementById('m-rechazo').innerHTML = '';
+  document.getElementById('m-footer').innerHTML = '';
+  abrirModal();
+}
+
+// ===== SUBIR CONTENIDO =====
+function cambiarTabSubir(btn, tab) {
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('activo'));
+  btn.classList.add('activo');
+  tabSubir = tab;
+  ['investigacion','blog','noticia'].forEach(t=>{
+    document.getElementById('tab-'+t).style.display = t===tab?'block':'none';
+  });
+  document.getElementById('upload-success').style.display='none';
+  document.getElementById('upload-error').style.display='none';
+}
+function mostrarArchivo(input, lblId) {
+  const f = input.files[0];
+  if (f) document.getElementById(lblId).textContent = '📎 '+f.name+' ('+((f.size/1024/1024).toFixed(2))+' MB)';
+}
+function msgOk(m) {
+  const el = document.getElementById('upload-success');
+  el.textContent = '✓ '+m; el.style.display='block';
+  document.getElementById('upload-error').style.display='none';
+  setTimeout(()=>el.style.display='none',6000);
+}
+function msgErr(m) {
+  const el = document.getElementById('upload-error');
+  el.textContent = m; el.style.display='block';
+}
+
+async function subirInvestigacion() {
+  if (!currentUser) { abrirLogin('publicar'); return; }
+  const titulo = document.getElementById('inv-titulo').value.trim();
+  const resumen = document.getElementById('inv-resumen').value.trim();
+  const contenido = document.getElementById('inv-contenido').value.trim();
+  const area = document.getElementById('inv-area').value;
+  const autoresStr = document.getElementById('inv-autores').value.trim();
+  const autores = autoresStr ? autoresStr.split(',').map(a=>a.trim()).filter(Boolean) : [`${currentProfile.nombre} ${currentProfile.apellido}`];
+  const pdfFile = document.getElementById('inv-pdf').files[0];
+  if (!titulo||!resumen||!area) { msgErr('Título, resumen y área son obligatorios.'); return; }
+  const btn = document.getElementById('btn-inv');
+  btn.disabled=true; btn.textContent='Enviando…';
+  let archivo_url=null, archivo_nombre=null;
+  if (pdfFile) {
+    const path = `${currentUser.id}/${Date.now()}_${pdfFile.name}`;
+    const { error: upErr } = await sb.storage.from('documentos').upload(path, pdfFile);
+    if (upErr) { msgErr('Error al subir PDF: '+upErr.message); btn.disabled=false; btn.textContent='Enviar para revisión →'; return; }
+    const { data: urlData } = sb.storage.from('documentos').getPublicUrl(path);
+    archivo_url = urlData.publicUrl; archivo_nombre = pdfFile.name;
+  }
+  const { error } = await sb.from('investigaciones').insert({ titulo, resumen, contenido, area, autores, archivo_url, archivo_nombre, usuario_id: currentUser.id, estado:'pendiente' });
+  btn.disabled=false; btn.textContent='Enviar para revisión →';
+  if (error) { msgErr('Error: '+error.message); return; }
+  msgOk('Investigación enviada. El comité la revisará en 5–10 días hábiles.');
+  document.getElementById('inv-titulo').value=''; document.getElementById('inv-resumen').value='';
+  document.getElementById('inv-contenido').value=''; document.getElementById('inv-area').value='';
+  document.getElementById('inv-autores').value=''; document.getElementById('inv-pdf').value='';
+  document.getElementById('inv-pdf-lbl').textContent='';
+  loadMisEnvios();
+}
+
+async function subirBlog() {
+  if (!currentUser) { abrirLogin('publicar'); return; }
+  const titulo = document.getElementById('blog-titulo').value.trim();
+  const resumen = document.getElementById('blog-resumen').value.trim();
+  const contenido = document.getElementById('blog-contenido').value.trim();
+  const area = document.getElementById('blog-area').value;
+  if (!titulo||!resumen||!contenido||!area) { msgErr('Todos los campos son obligatorios.'); return; }
+  const btn = document.getElementById('btn-blog');
+  btn.disabled=true; btn.textContent='Enviando…';
+  const { error } = await sb.from('blogs').insert({ titulo, resumen, contenido, area, autor_nombre:`${currentProfile.nombre} ${currentProfile.apellido}`, usuario_id:currentUser.id, estado:'pendiente' });
+  btn.disabled=false; btn.textContent='Enviar para revisión →';
+  if (error) { msgErr('Error: '+error.message); return; }
+  msgOk('Blog enviado para revisión.');
+  document.getElementById('blog-titulo').value=''; document.getElementById('blog-resumen').value='';
+  document.getElementById('blog-contenido').value=''; document.getElementById('blog-area').value='';
+  loadMisEnvios();
+}
+
+async function subirNoticia() {
+  if (!currentUser) { abrirLogin('publicar'); return; }
+  const titulo = document.getElementById('not-titulo').value.trim();
+  const resumen = document.getElementById('not-resumen').value.trim();
+  const contenido = document.getElementById('not-contenido').value.trim();
+  const categoria = document.getElementById('not-categoria').value;
+  if (!titulo||!resumen||!contenido||!categoria) { msgErr('Todos los campos son obligatorios.'); return; }
+  const btn = document.getElementById('btn-not');
+  btn.disabled=true; btn.textContent='Enviando…';
+  const { error } = await sb.from('noticias').insert({ titulo, resumen, contenido, categoria, autor_nombre:`${currentProfile.nombre} ${currentProfile.apellido}`, usuario_id:currentUser.id, estado:'pendiente' });
+  btn.disabled=false; btn.textContent='Enviar para revisión →';
+  if (error) { msgErr('Error: '+error.message); return; }
+  msgOk('Noticia enviada para revisión.');
+  document.getElementById('not-titulo').value=''; document.getElementById('not-resumen').value='';
+  document.getElementById('not-contenido').value=''; document.getElementById('not-categoria').value='';
+  loadMisEnvios();
+}
+
+async function loadMisEnvios() {
+  const wrap = document.getElementById('mis-envios');
+  if (!currentUser) { wrap.innerHTML='<p>—</p>'; return; }
+  const [r1,r2,r3] = await Promise.all([
+    sb.from('investigaciones').select('id,titulo,estado,created_at').eq('usuario_id',currentUser.id).order('created_at',{ascending:false}).limit(3),
+    sb.from('blogs').select('id,titulo,estado,created_at').eq('usuario_id',currentUser.id).order('created_at',{ascending:false}).limit(2),
+    sb.from('noticias').select('id,titulo,estado,created_at').eq('usuario_id',currentUser.id).order('created_at',{ascending:false}).limit(2),
+  ]);
+  const todos = [
+    ...(r1.data||[]).map(x=>({...x,tipo:'Investigación'})),
+    ...(r2.data||[]).map(x=>({...x,tipo:'Blog'})),
+    ...(r3.data||[]).map(x=>({...x,tipo:'Noticia'})),
+  ].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,5);
+  if (!todos.length) { wrap.innerHTML='<p>Aún no tienes envíos.</p>'; return; }
+  wrap.innerHTML = todos.map(e=>`
+    <div class="envio-item">
+      <div>
+        <div class="envio-titulo">${truncar(e.titulo,50)}</div>
+        <div class="envio-meta">${e.tipo} · ${fecha(e.created_at)}</div>
+      </div>
+      <span class="badge badge-${e.estado}">${e.estado}</span>
+    </div>`).join('');
+}
+
+// ===== ADMIN =====
+function adminTab(tab, el) {
+  document.querySelectorAll('.sidebar-link').forEach(l=>l.classList.remove('activo'));
+  if(el) el.classList.add('activo');
+  if (tab==='dashboard') loadDashboard();
+  else if (tab==='usuarios') loadAdminUsuarios();
+  else loadAdminTabla(tab);
+}
+
+async function loadDashboard() {
+  const c = document.getElementById('admin-content');
+  c.innerHTML='<div class="loading"><div class="spinner"></div>Cargando...</div>';
+  const [ri,rb,rn,ru,rip,rbp,rnp] = await Promise.all([
+    sb.from('investigaciones').select('*',{count:'exact',head:true}),
+    sb.from('blogs').select('*',{count:'exact',head:true}),
+    sb.from('noticias').select('*',{count:'exact',head:true}),
+    sb.from('profiles').select('*',{count:'exact',head:true}),
+    sb.from('investigaciones').select('*',{count:'exact',head:true}).eq('estado','pendiente'),
+    sb.from('blogs').select('*',{count:'exact',head:true}).eq('estado','pendiente'),
+    sb.from('noticias').select('*',{count:'exact',head:true}).eq('estado','pendiente'),
+  ]);
+  const pend = (rip.count||0)+(rbp.count||0)+(rnp.count||0);
+  c.innerHTML=`
+    <div class="admin-header"><h2>Dashboard</h2><span style="font-size:14px;color:var(--texto-muy-suave);">Bienvenido, ${currentProfile?.nombre||''}</span></div>
+    <div class="stats-row">
+      <div class="stat-card"><div class="num">${ri.count||0}</div><div class="lbl">Investigaciones</div><div class="sub">${rip.count||0} pendientes</div></div>
+      <div class="stat-card"><div class="num">${rb.count||0}</div><div class="lbl">Blogs</div><div class="sub">${rbp.count||0} pendientes</div></div>
+      <div class="stat-card"><div class="num">${rn.count||0}</div><div class="lbl">Noticias</div><div class="sub">${rnp.count||0} pendientes</div></div>
+      <div class="stat-card"><div class="num">${ru.count||0}</div><div class="lbl">Usuarios</div><div class="sub" style="color:var(--verde);">${pend} por revisar</div></div>
+    </div>
+    ${pend>0
+      ?`<div class="alert-pendientes">⚠️ Hay <strong>${pend} publicaciones pendientes</strong> de revisión en las secciones correspondientes.</div>`
+      :`<div class="alert-ok">✅ Todo al día. No hay publicaciones pendientes de revisión.</div>`}
+    <div class="dashboard-quick">
+      <div class="quick-card" onclick="adminTab('investigaciones',null)"><h3>🔬 Investigaciones</h3><p>Revisa y aprueba las investigaciones enviadas.</p><span class="go">Gestionar →</span></div>
+      <div class="quick-card" onclick="adminTab('blogs',null)"><h3>✍️ Blogs</h3><p>Modera los artículos del blog médico.</p><span class="go">Gestionar →</span></div>
+      <div class="quick-card" onclick="adminTab('noticias',null)"><h3>📰 Noticias</h3><p>Publica las noticias de la facultad.</p><span class="go">Gestionar →</span></div>
+    </div>`;
+}
+
+async function loadAdminTabla(tabla) {
+  const c = document.getElementById('admin-content');
+  const labels = {investigaciones:'Investigaciones',blogs:'Blogs',noticias:'Noticias'};
+  c.innerHTML=`
+    <div class="admin-header"><h2>${labels[tabla]}</h2></div>
+    <div class="admin-tabs">
+      <button class="admin-tab activo" onclick="filtrarAdminTabla('${tabla}','todos',this)">Todos</button>
+      <button class="admin-tab" onclick="filtrarAdminTabla('${tabla}','pendiente',this)">Pendientes</button>
+      <button class="admin-tab" onclick="filtrarAdminTabla('${tabla}','aprobado',this)">Aprobados</button>
+      <button class="admin-tab" onclick="filtrarAdminTabla('${tabla}','rechazado',this)">Rechazados</button>
+    </div>
+    <div id="admin-tabla-body"><div class="loading"><div class="spinner"></div></div></div>`;
+  filtrarAdminTabla(tabla,'todos',document.querySelector('.admin-tab.activo'));
+}
+
+async function filtrarAdminTabla(tabla, estado, btn) {
+  document.querySelectorAll('.admin-tab').forEach(t=>t.classList.remove('activo'));
+  if(btn) btn.classList.add('activo');
+  const wrap = document.getElementById('admin-tabla-body');
+  wrap.innerHTML='<div class="loading"><div class="spinner"></div></div>';
+  let q = sb.from(tabla).select('*').order('created_at',{ascending:false});
+  if (estado!=='todos') q=q.eq('estado',estado);
+  const { data } = await q;
+  const items = data||[];
+  const colArea = tabla==='noticias' ? 'Categoría' : 'Área';
+  wrap.innerHTML=`
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead><tr>
+          <th>Título</th><th>${colArea}</th><th>Autor</th><th>Fecha</th><th>Estado</th><th>Acciones</th>
+        </tr></thead>
+        <tbody>
+        ${!items.length
+          ?`<tr class="empty-row"><td colspan="6">Sin registros en esta categoría.</td></tr>`
+          :items.map(item=>{
+            const area = item.area||item.categoria||'—';
+            const autor = item.autor_nombre||'—';
+            return `<tr>
+              <td class="td-titulo"><strong>${truncar(item.titulo,48)}</strong><span>${truncar(item.resumen,55)}</span></td>
+              <td style="font-size:13px;">${area}</td>
+              <td style="font-size:13px;">${autor}</td>
+              <td style="font-size:12px;white-space:nowrap;">${fecha(item.created_at)}</td>
+              <td><span class="badge badge-${item.estado}">${item.estado}</span></td>
+              <td><div class="acciones">
+                <button class="accion-btn btn-ver" onclick="verItemAdmin('${tabla}','${item.id}')">Ver</button>
+                ${item.estado!=='aprobado'?`<button class="accion-btn btn-aprobar" onclick="aprobar('${tabla}','${item.id}')">Aprobar</button>`:''}
+                ${item.estado!=='rechazado'?`<button class="accion-btn btn-rechazar" onclick="iniciarRechazo('${tabla}','${item.id}')">Rechazar</button>`:''}
+                <button class="accion-btn btn-eliminar" onclick="eliminarItem('${tabla}','${item.id}')">Eliminar</button>
+              </div></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+async function verItemAdmin(tabla, id) {
+  const { data: item } = await sb.from(tabla).select('*').eq('id',id).single();
+  if (!item) return;
+  document.getElementById('m-cat').textContent = item.area||item.categoria||tabla;
+  document.getElementById('m-titulo').textContent = item.titulo;
+  document.getElementById('m-meta').innerHTML = `<span class="badge badge-${item.estado}">${item.estado}</span> · ${fecha(item.created_at)}`;
+  document.getElementById('m-content').innerHTML = (item.contenido||item.resumen||'').split('\n').filter(p=>p.trim()).map(p=>`<p>${p}</p>`).join('');
+  document.getElementById('m-rechazo').innerHTML = item.justificacion_rechazo
+    ?`<div class="rechazo-box"><strong>Motivo de rechazo</strong><p>${item.justificacion_rechazo}</p></div>`:'' ;
+  document.getElementById('m-footer').innerHTML = `
+    ${item.archivo_url?`<a href="${item.archivo_url}" target="_blank" class="btn-descarga">⬇ Descargar PDF</a>`:''}
+    ${item.estado!=='aprobado'?`<button class="accion-btn btn-aprobar" style="padding:9px 16px;" onclick="aprobar('${tabla}','${item.id}');cerrarModal()">Aprobar</button>`:''}
+    ${item.estado!=='rechazado'?`<button class="accion-btn btn-rechazar" style="padding:9px 16px;" onclick="iniciarRechazo('${tabla}','${item.id}');cerrarModal()">Rechazar</button>`:''}
+    <span style="margin-left:auto;font-size:12px;color:var(--texto-muy-suave);">${fecha(item.created_at)}</span>`;
+  abrirModal();
+}
+
+async function aprobar(tabla, id) {
+  const { error } = await sb.from(tabla).update({estado:'aprobado',revisor_id:currentUser.id,updated_at:new Date().toISOString()}).eq('id',id);
+  if (error) { notif('Error',error.message,true); return; }
+  notif('✓ Aprobado','La publicación ya es visible en el sitio.');
+  filtrarAdminTabla(tabla,'todos',null);
+  cargarDatosPublicos();
+}
+
+function iniciarRechazo(tabla, id) {
+  rechazoTarget = {tabla,id};
+  document.getElementById('rechazo-just').value='';
+  document.getElementById('modal-rechazo-overlay').classList.add('abierto');
+}
+function cerrarRechazo() { document.getElementById('modal-rechazo-overlay').classList.remove('abierto'); }
+
+async function confirmarRechazo() {
+  if (!rechazoTarget) return;
+  const just = document.getElementById('rechazo-just').value.trim();
+  if (!just) { notif('Error','Escribe el motivo del rechazo.',true); return; }
+  const { error } = await sb.from(rechazoTarget.tabla).update({
+    estado:'rechazado', justificacion_rechazo:just,
+    revisor_id:currentUser.id, updated_at:new Date().toISOString()
+  }).eq('id',rechazoTarget.id);
+  cerrarRechazo();
+  if (error) { notif('Error',error.message,true); return; }
+  notif('Rechazado','El autor fue notificado del rechazo.');
+  filtrarAdminTabla(rechazoTarget.tabla,'todos',null);
+  rechazoTarget = null;
+}
+
+async function eliminarItem(tabla, id) {
+  if (!confirm('¿Eliminar este elemento? Esta acción no se puede deshacer.')) return;
+  const { error } = await sb.from(tabla).delete().eq('id',id);
+  if (error) { notif('Error',error.message,true); return; }
+  notif('Eliminado','El elemento fue eliminado.');
+  filtrarAdminTabla(tabla,'todos',null);
+  cargarDatosPublicos();
+}
+
+async function loadAdminUsuarios() {
+  const c = document.getElementById('admin-content');
+  c.innerHTML='<div class="loading"><div class="spinner"></div></div>';
+  const { data: users } = await sb.from('profiles').select('*').order('nombre');
+  c.innerHTML=`
+    <div class="admin-header"><h2>Usuarios</h2><span style="font-size:14px;color:var(--texto-muy-suave);">${users?.length||0} registrados</span></div>
+    <div class="usuarios-grid">
+      ${(users||[]).map((u,i)=>`
+        <div class="usuario-card">
+          <div style="width:48px;height:48px;min-width:48px;border-radius:50%;background:${COLORES[i%COLORES.length]};display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:16px;">${iniciales(u.nombre+' '+u.apellido)}</div>
+          <div class="usuario-info">
+            <h4>${u.nombre} ${u.apellido}</h4>
+            <p>${u.especialidad||'Sin especialidad'}</p>
+            <span class="${u.rol==='admin'?'badge-admin':'badge-investigador'}">${u.rol==='admin'?'⚙ Admin':'Investigador'}</span>
+            <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">
+              ${u.rol!=='admin'
+                ?`<button class="accion-btn btn-aprobar" onclick="cambiarRol('${u.id}','admin')">→ Hacer admin</button>`
+                :`<button class="accion-btn btn-rechazar" onclick="cambiarRol('${u.id}','investigador')">→ Quitar admin</button>`}
+              ${u.id!==currentUser?.id?`<button class="accion-btn btn-eliminar" onclick="desactivarUsuario('${u.id}')">Desactivar</button>`:''}
+            </div>
+          </div>
+        </div>`).join('')}
+    </div>`;
+}
+
+async function cambiarRol(uid, rol) {
+  const { error } = await sb.from('profiles').update({rol}).eq('id',uid);
+  if (error) { notif('Error',error.message,true); return; }
+  notif('Rol actualizado',`El usuario ahora es ${rol}.`);
+  loadAdminUsuarios();
+}
+async function desactivarUsuario(uid) {
+  if (!confirm('¿Desactivar este usuario? Dejará de aparecer en el equipo.')) return;
+  const { error } = await sb.from('profiles').update({activo:false}).eq('id',uid);
+  if (error) { notif('Error',error.message,true); return; }
+  notif('Usuario desactivado','Ya no aparece en el equipo.');
+  loadAdminUsuarios();
+}
+
+// ===== INICIO =====
+async function init() {
+  // Cargar contenido público inmediatamente
+  cargarDatosPublicos();
+  actualizarSeccionPublicar();
+  // Verificar sesión existente
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) {
+    await onSesion(session.user);
+  }
+  // Escuchar cambios de auth
+  sb.auth.onAuthStateChange(async (event, session) => {
+    if (event === 'SIGNED_OUT') {
+      currentUser = null; currentProfile = null;
+      actualizarNavAuth();
+      actualizarSeccionPublicar();
+    }
+  });
+}
+
+init();
+</script>
+</body>
+</html>
